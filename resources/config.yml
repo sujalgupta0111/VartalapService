@@ -1,0 +1,10 @@
+app:
+  name: VartalapService
+server:
+  port: 7075
+database:
+  name: userdb
+  host: 192.168.1.50
+  port: 3306
+  user: root
+  password : Chirag@0111
