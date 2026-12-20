@@ -2,7 +2,7 @@ package database
 
 import (
 	"VartalapService/internal/config"
-	"VartalapService/internal/entities"
+	"VartalapService/internal/model"
 	"context"
 	"fmt"
 	"log"
@@ -16,22 +16,17 @@ import (
 )
 
 func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
-	if cfg.Database.DB_Host == "" || cfg.Database.DB_Port <= 0 ||
-		cfg.Database.DB_UserName == "" || cfg.Database.DB_Name == "" {
+	if cfg.Database.Host == "" || cfg.Database.Port <= 0 ||
+		cfg.Database.UserName == "" || cfg.Database.Name == "" {
 		return nil, fmt.Errorf("incomplete database configuration: host, port, user, and name are required")
 	}
-	fmt.Println("========== DATABASE CONFIG ==========")
-	fmt.Println("DB Host:", cfg.Database.DB_Host)
-	fmt.Println("DB Port:", cfg.Database.DB_Port)
-	fmt.Println("DB Name:", cfg.Database.DB_Name)
-	fmt.Println("DB User:", cfg.Database.DB_UserName)
-	fmt.Println("=====================================")
+
 	dsn := (&mysqlDriver.Config{
-		User:      cfg.Database.DB_UserName,
-		Passwd:    cfg.Database.DB_Password,
+		User:      cfg.Database.UserName,
+		Passwd:    cfg.Database.Password,
 		Net:       "tcp",
-		Addr:      net.JoinHostPort(cfg.Database.DB_Host, strconv.Itoa(cfg.Database.DB_Port)),
-		DBName:    cfg.Database.DB_Name,
+		Addr:      net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port)),
+		DBName:    cfg.Database.Name,
 		ParseTime: true,
 		Loc:       time.Local,
 		Params:    map[string]string{"charset": "utf8mb4"},
@@ -50,7 +45,7 @@ func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
 	defer cancel()
 	if err := sqlDB.PingContext(ctx); err != nil {
 		_ = sqlDB.Close()
-		return nil, fmt.Errorf("failed to connect to MySQL at %s: %w", net.JoinHostPort(cfg.Database.DB_Host, strconv.Itoa(cfg.Database.DB_Port)), err)
+		return nil, fmt.Errorf("failed to connect to MySQL at %s: %w", net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port)), err)
 	}
 
 	log.Println("MySQL connected successfully")
@@ -58,7 +53,7 @@ func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
 }
 
 func RunMySqlMigration(db *gorm.DB) error {
-	err := db.AutoMigrate(&entities.User{})
+	err := db.AutoMigrate(&model.User{}, &model.Message{}) //Add here to create models  in for large use Migration Queries
 	if err != nil {
 		return fmt.Errorf("migration failed: %w", err)
 	}

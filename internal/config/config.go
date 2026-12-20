@@ -20,26 +20,27 @@ type Config struct {
 	} `koanf:"app"`
 
 	Server struct {
-		Server_HOST string `koanf:"host"`
-		Server_Port int    `koanf:"port"`
+		Host string `koanf:"host"`
+		Port int    `koanf:"port"`
 	} `koanf:"server"`
 
 	Database struct {
-		DB_Host     string `koanf:"host"`
-		DB_Port     int    `koanf:"port"`
-		DB_UserName string `koanf:"user"`
-		DB_Password string `koanf:"password"`
-		DB_Name     string `koanf:"name"`
+		Host     string `koanf:"host"`
+		Port     int    `koanf:"port"`
+		UserName string `koanf:"user"`
+		Password string `koanf:"password"`
+		Name     string `koanf:"name"`
 	} `koanf:"database"`
 }
 
-// findFile: Current folder aur parent folders (../../) mein file search karta hai
+// findFile: Current aur parent directories mein file ka path dhundhta hai
 func findFile(filename string) string {
 	paths := []string{
 		filename,
 		filepath.Join("configs", filename),
 		filepath.Join("resources", filename),
 		filepath.Join("..", "..", filename),
+		filepath.Join("..", "..", "configs", filename),
 		filepath.Join("..", "..", "resources", filename),
 	}
 
@@ -51,45 +52,90 @@ func findFile(filename string) string {
 	return filename
 }
 
-func LoadConfig() (*Config, error) {
-	// 1. .env file ko auto-path se load karein
-	_ = godotenv.Load(findFile(".env"))
-	profile := os.Getenv("APP_ENV")
+// Step 1: .env file load karein aur active profile (APP_ENV) return karein
+func loadEnvAndGetProfile() string {
+	envPath := findFile(".env")
+	if err := godotenv.Load(envPath); err != nil {
+		log.Printf("Note: .env file not found at %s, using system environment variables", envPath)
+	} else {
+		log.Printf("Step 1: Loaded .env from %s", envPath)
+	}
+
+	profile := strings.TrimSpace(os.Getenv("APP_ENV"))
 	if profile == "" {
 		profile = "local"
 	}
+	log.Printf("Profile From Env is  %s", profile)
+	return profile
+}
 
-	k := koanf.New(".")
-
-	// 2. Base application.yml load karein
+// Step 2: Common base file (config.yml) load karein
+func loadBaseConfig(k *koanf.Koanf) error {
 	baseFile := findFile("config.yml")
 	if err := k.Load(file.Provider(baseFile), yaml.Parser()); err != nil {
-		return nil, fmt.Errorf("error loading %s: %w", baseFile, err)
+		return fmt.Errorf("failed to load base config (%s): %w", baseFile, err)
 	}
+	log.Printf("Step 2: Loaded base config from %s", baseFile)
+	return nil
+}
 
-	// 3. Profile YAML (e.g., application-local.yml) merge karein
+// Step 3: Profile-specific file (e.g., config-local.yml, config-prod.yml) merge karein
+func loadProfileConfig(k *koanf.Koanf, profile string) error {
 	profileFile := findFile(fmt.Sprintf("config-%s.yml", profile))
-	if _, err := os.Stat(profileFile); err == nil {
-		if err := k.Load(file.Provider(profileFile), yaml.Parser()); err != nil {
-			return nil, fmt.Errorf("error loading %s: %w", profileFile, err)
-		}
+	if _, err := os.Stat(profileFile); err != nil {
+		log.Printf("Step 3: No profile config found for [%s], skipping", profile)
+		return nil
 	}
 
-	// 4. Environment variables override (APP_DATABASE_HOST -> database.host)
+	if err := k.Load(file.Provider(profileFile), yaml.Parser()); err != nil {
+		return fmt.Errorf("failed to load profile config (%s): %w", profileFile, err)
+	}
+	log.Printf("Step 3: Merged profile config from %s", profileFile)
+	return nil
+}
+
+// Step 4: Environment variables (APP_*) se values override karein
+func loadEnvOverrides(k *koanf.Koanf) error {
 	err := k.Load(env.Provider("APP_", ".", func(s string) string {
 		key := strings.TrimPrefix(s, "APP_")
 		key = strings.ToLower(key)
 		return strings.ReplaceAll(key, "_", ".")
 	}), nil)
+
 	if err != nil {
-		return nil, fmt.Errorf("error loading env variables: %w", err)
+		return fmt.Errorf("failed to load env overrides: %w", err)
+	}
+	log.Println("Step 4: Applied APP_* environment variable overrides")
+	return nil
+}
+
+// LoadConfig: Sabhi steps ko sequence mein execute karta hai
+func LoadConfig() (*Config, error) {
+	k := koanf.New(".")
+	// Step 1: Load .env & fetch APP_ENV
+	profile := loadEnvAndGetProfile()
+
+	// Step 2: Load common config.yml
+	if err := loadBaseConfig(k); err != nil {
+		return nil, err
 	}
 
+	// Step 3: Load profile-specific config-{APP_ENV}.yml
+	if err := loadProfileConfig(k, profile); err != nil {
+		return nil, err
+	}
+
+	// Step 4: Override with APP_* environment variables
+	if err := loadEnvOverrides(k); err != nil {
+		return nil, err
+	}
+
+	// Final Step: Struct mein unmarshal karein
 	var cfg Config
 	if err := k.Unmarshal("", &cfg); err != nil {
 		return nil, fmt.Errorf("error unmarshaling config: %w", err)
 	}
 
-	log.Printf("Config loaded successfully [profile: %s] from %s", profile, baseFile)
+	log.Printf("Configuration ready [Active Profile: %s]", profile)
 	return &cfg, nil
 }
