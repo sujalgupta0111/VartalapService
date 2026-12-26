@@ -1,8 +1,8 @@
 package main
 
 import (
+	"VartalapService/internal/DI"
 	"VartalapService/internal/config"
-	"VartalapService/internal/dependencyInjection"
 	"VartalapService/internal/infrastructure/database"
 	chatRoutes "VartalapService/internal/modules/chat/chatRoutes"
 	"VartalapService/internal/modules/user/routes"
@@ -27,13 +27,13 @@ func main() {
 	router := gin.Default()
 
 	// Initialize User module dependencies
-	userHandler := dependencyInjection.InitializeUserModule(db)
+	userHandler := DI.InitializeUserModule(db)
 	// Register User API routes
 	routes.UserRoutes(router, userHandler)
 
 	// Initialize & Register Chat WebSocket routes
 
-	wsHandler := dependencyInjection.InitializeChatModule(db)
+	wsHandler := DI.InitializeChatModule(db)
 	chatRoutes.ChatRoutes(router, wsHandler)
 
 	// Start HTTP server

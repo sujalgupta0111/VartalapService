@@ -56,7 +56,12 @@ func (h *Hub) SendToUser(userID string, message []byte) {
 	var slowClients []*Client
 
 	h.mu.RLock()
-	if userConns, exists := h.clients[userID]; exists {
+
+	//Us User Id paar Jitne bhi Client the utne  Aagye
+	userConns, exists := h.clients[userID]
+
+	if exists {
+		//ab haar connetion paar us id ke message dilever kaar diys using channels
 		for client := range userConns {
 			select {
 			case client.Send <- message:

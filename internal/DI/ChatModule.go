@@ -1,4 +1,4 @@
-package dependencyInjection
+package DI
 
 import (
 	chatHandler "VartalapService/internal/modules/chat/chatHandler"

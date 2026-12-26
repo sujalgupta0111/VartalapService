@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/VartalapService.iml" filepath="$PROJECT_DIR$/VartalapService.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/NewVartalapService.iml" filepath="$PROJECT_DIR$/.idea/NewVartalapService.iml" />
     </modules>
   </component>
 </project>
