@@ -4,12 +4,7 @@ import (
 	"VartalapService/internal/DI"
 	"VartalapService/internal/config"
 	"VartalapService/internal/infrastructure/database"
-	chatRoutes "VartalapService/internal/modules/chat/chatRoutes"
-	"VartalapService/internal/modules/user/routes"
-	"fmt"
 	"log"
-
-	"github.com/gin-gonic/gin"
 )
 
 func main() {
@@ -23,24 +18,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("Database startup failed: %v", err)
 	}
-	// Initialize Gin server
-	router := gin.Default()
 
-	// Initialize User module dependencies
-	userHandler := DI.InitializeUserModule(db)
-	// Register User API routes
-	routes.UserRoutes(router, userHandler)
-
-	// Initialize & Register Chat WebSocket routes
-
-	wsHandler := DI.InitializeChatModule(db)
-	chatRoutes.ChatRoutes(router, wsHandler)
-
-	// Start HTTP server
-	log.Println("Server starting on port ", cfg.Server.Port)
-	address := fmt.Sprintf(":%d", cfg.Server.Port)
-	err = router.Run(address)
+	err = DI.StartServerAndInitializeDI(cfg, db)
 	if err != nil {
-		log.Fatalf("Server startup failed: %v", err)
+		return
 	}
+
 }

@@ -53,7 +53,7 @@ func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
 }
 
 func RunMySqlMigration(db *gorm.DB) error {
-	err := db.AutoMigrate(&model.User{}, &model.Message{}) //Add here to create models  in for large use Migration Queries
+	err := db.AutoMigrate(model.Models...) //Add here to create models  in for large use Migration Queries
 	if err != nil {
 		return fmt.Errorf("migration failed: %w", err)
 	}
