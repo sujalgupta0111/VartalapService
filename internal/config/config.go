@@ -31,6 +31,7 @@ type Config struct {
 		Password string `koanf:"password"`
 		Name     string `koanf:"name"`
 	} `koanf:"database"`
+	UserServiceURL string `koanf:"userserviceurl"`
 }
 
 // findFile: Current aur parent directories mein file ka path dhundhta hai

@@ -12,7 +12,7 @@ import (
 func StartServerAndInitializeDI(cfg *config.Config, db *gorm.DB) error {
 	router := gin.Default()
 	// Initialize & Register Chat WebSocket routes
-	InitializeChatModuleAndItsRoutes(router, db)
+	InitializeChatModuleAndItsRoutes(cfg, router, db)
 
 	// Start HTTP server
 	log.Println("Server starting on port ", cfg.Server.Port)

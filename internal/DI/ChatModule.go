@@ -1,6 +1,8 @@
 package DI
 
 import (
+	"VartalapService/internal/config"
+	"VartalapService/internal/connector/userService"
 	chatHandler "VartalapService/internal/modules/chat/chatHandler"
 	"VartalapService/internal/modules/chat/chatRoutes"
 	chatRepo "VartalapService/internal/modules/chat/repository"
@@ -11,10 +13,19 @@ import (
 	"gorm.io/gorm"
 )
 
-func InitializeChatModuleAndItsRoutes(router *gin.Engine, db *gorm.DB) {
-	hub := ws.NewHub()
-	msgRepo := chatRepo.NewMessageRepository(db)
-	msgService := chatService.NewMessageService(msgRepo, hub)
-	wsHandler := chatHandler.NewWSHandler(hub, msgService)
+func InitializeChatModuleAndItsRoutes(cfg *config.Config, router *gin.Engine, db *gorm.DB) {
+	deps := SetUpDepndencies(cfg, db)
+	msgService := chatService.NewMessageService(deps)
+	wsHandler := chatHandler.NewWSHandler(deps.Hub, msgService)
 	chatRoutes.ChatRoutes(router, wsHandler)
+}
+
+func SetUpDepndencies(cfg *config.Config, db *gorm.DB) *chatService.MessageServiceDependencies {
+
+	return &chatService.MessageServiceDependencies{
+		Repo:                 chatRepo.NewMessageRepository(db),
+		Hub:                  ws.NewHub(),
+		UserServiceConnector: userService.NewUserServiceConnector(cfg),
+	}
+
 }

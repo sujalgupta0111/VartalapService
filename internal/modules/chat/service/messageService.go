@@ -1,10 +1,11 @@
 package service
 
 import (
+	"VartalapService/internal/connector/userService"
+	"VartalapService/internal/dtos/request"
 	"VartalapService/internal/model"
 	"VartalapService/internal/modules/chat/repository"
 	"VartalapService/internal/modules/chat/ws"
-	"VartalapService/internal/modules/dtos/request"
 	"context"
 	"encoding/json"
 	"log"
@@ -12,15 +13,25 @@ import (
 	"time"
 )
 
-type MessageService struct {
-	repo *repository.MessageRepository
-	hub  *ws.Hub
+type MessageServiceDependencies struct {
+	Repo                 *repository.MessageRepository
+	Hub                  *ws.Hub
+	UserServiceConnector *userService.UserServiceConnector
 }
 
-func NewMessageService(repo *repository.MessageRepository, hub *ws.Hub) *MessageService {
+type MessageService struct {
+	repo                 *repository.MessageRepository
+	hub                  *ws.Hub
+	userServiceConnector *userService.UserServiceConnector
+}
+
+func NewMessageService(
+	dependencies *MessageServiceDependencies,
+) *MessageService {
 	return &MessageService{
-		repo: repo,
-		hub:  hub,
+		repo:                 dependencies.Repo,
+		hub:                  dependencies.Hub,
+		userServiceConnector: dependencies.UserServiceConnector,
 	}
 }
 
