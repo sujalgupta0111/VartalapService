@@ -31,7 +31,14 @@ func NewWSHandler(hub *ws.Hub, messageService *service.MessageService) *WSHandle
 }
 
 func (h *WSHandler) HandleWebSocket(c *gin.Context) {
+	//userIDa, exists := c.Get("userId")
+	//if !exists || userIDa == "" {
+	//	c.JSON(http.StatusUnauthorized, gin.H{"message": "User ID not found in access token"})
+	//	return
+	//}
+
 	userID := c.Query("user_id")
+
 	if userID == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id query parameter is required"})
 		return

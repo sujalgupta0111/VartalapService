@@ -3,6 +3,7 @@ package service
 import (
 	"VartalapService/internal/connector/userService"
 	"VartalapService/internal/dtos/request"
+	"VartalapService/internal/infrastructure/middleware/auth/jwts"
 	"VartalapService/internal/model"
 	"VartalapService/internal/modules/chat/repository"
 	"VartalapService/internal/modules/chat/ws"
@@ -17,6 +18,7 @@ type MessageServiceDependencies struct {
 	Repo                 *repository.MessageRepository
 	Hub                  *ws.Hub
 	UserServiceConnector *userService.UserServiceConnector
+	JwtValidator         *jwts.JWTValidator
 }
 
 type MessageService struct {

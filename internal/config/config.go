@@ -31,6 +31,14 @@ type Config struct {
 		Password string `koanf:"password"`
 		Name     string `koanf:"name"`
 	} `koanf:"database"`
+
+	JWT struct {
+		Secret            string `koanf:"secret"`
+		Issuer            string `koanf:"issuer"`
+		AccessExpiration  int64  `koanf:"access-expiration"`
+		RefreshExpiration int64  `koanf:"refresh-expiration"`
+	} `koanf:"jwt"`
+
 	UserServiceURL string `koanf:"userserviceurl"`
 }
 
