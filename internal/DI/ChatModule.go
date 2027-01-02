@@ -14,23 +14,39 @@ import (
 	"gorm.io/gorm"
 )
 
-func InitializeChatModuleAndItsRoutes(cfg *config.Config, router *gin.Engine, db *gorm.DB) {
-	deps := SetUpDepndencies(cfg, db)
+func InitializeChatModuleAndItsRoutes(cfg *config.Config, router *gin.Engine, db *gorm.DB, allowedOrigins map[string]struct{}) (*ws.Hub, error) {
+	deps, err := SetUpDepndencies(cfg, db)
+	if err != nil {
+		return nil, err
+	}
+	ticketStore := ws.NewTicketStore(ws.DefaultTicketTTL)
 	msgService := chatService.NewMessageService(deps)
-	wsHandler := chatHandler.NewWSHandler(deps.Hub, msgService)
+	contactService := chatService.NewContactService(deps)
+	chatProfileService := chatService.NewChatProfileService(deps)
+	wsHandler := chatHandler.NewWSHandler(
+		deps.Hub,
+		ticketStore,
+		deps.JwtValidator,
+		allowedOrigins,
+		msgService,
+		contactService,
+		chatProfileService,
+	)
 	chatRoutes.ChatRoutes(router, wsHandler, deps.JwtValidator)
+	return deps.Hub, nil
 }
 
-func SetUpDepndencies(cfg *config.Config, db *gorm.DB) *chatService.MessageServiceDependencies {
+func SetUpDepndencies(cfg *config.Config, db *gorm.DB) (*chatService.MessageServiceDependencies, error) {
 	validator, err := jwts.NewJWTValidator(cfg)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	return &chatService.MessageServiceDependencies{
-		Repo:                 chatRepo.NewMessageRepository(db),
-		Hub:                  ws.NewHub(),
-		UserServiceConnector: userService.NewUserServiceConnector(cfg),
-		JwtValidator:         validator,
-	}
-
+		ContactRepository:     chatRepo.NewContactRepository(db),
+		ChatProfileRepository: chatRepo.NewChatProfileRepository(db),
+		MessageRepo:           chatRepo.NewMessageRepository(db),
+		Hub:                   ws.NewHub(),
+		UserServiceConnector:  userService.NewUserServiceConnector(cfg),
+		JwtValidator:          validator,
+	}, nil
 }

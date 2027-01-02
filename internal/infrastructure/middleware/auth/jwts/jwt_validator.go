@@ -4,6 +4,7 @@ import (
 	"VartalapService/internal/config"
 	"VartalapService/internal/constants"
 	"errors"
+	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -20,6 +21,10 @@ func NewJWTValidator(cfg *config.Config) (*JWTValidator, error) {
 	if len(secret) < 32 {
 		return nil, errors.New("JWT secret must be at least 32 bytes")
 	}
+	issuer := strings.TrimSpace(cfg.JWT.Issuer)
+	if issuer == "" {
+		return nil, errors.New("JWT issuer must not be empty")
+	}
 
 	var signingMethod jwt.SigningMethod
 
@@ -34,7 +39,7 @@ func NewJWTValidator(cfg *config.Config) (*JWTValidator, error) {
 
 	return &JWTValidator{
 		SecretKey:     secret,
-		Issuer:        cfg.JWT.Issuer,
+		Issuer:        issuer,
 		SigningMethod: signingMethod,
 	}, nil
 }
@@ -48,7 +53,14 @@ func (v *JWTValidator) ParseToken(tokenString string) (*JWTClaims, error) {
 		}
 		return v.SecretKey, nil
 	}
-	token, err := jwt.ParseWithClaims(tokenString, claims, keyFunc, jwt.WithIssuer(v.Issuer), jwt.WithValidMethods([]string{v.SigningMethod.Alg()}))
+	token, err := jwt.ParseWithClaims(
+		tokenString,
+		claims,
+		keyFunc,
+		jwt.WithIssuer(v.Issuer),
+		jwt.WithExpirationRequired(),
+		jwt.WithValidMethods([]string{v.SigningMethod.Alg()}),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -70,6 +82,10 @@ func (v *JWTValidator) ValidateAccessToken(tokenString string) (*JWTClaims, erro
 
 	if claims.Subject == "" {
 		return nil, errors.New("token subject is missing")
+	}
+
+	if strings.TrimSpace(claims.UserID) == "" {
+		return nil, errors.New("token userId is missing")
 	}
 
 	return claims, nil

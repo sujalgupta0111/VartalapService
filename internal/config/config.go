@@ -40,6 +40,7 @@ type Config struct {
 	} `koanf:"jwt"`
 
 	UserServiceURL string `koanf:"userserviceurl"`
+	FrontendURL    string `koanf:"frontendurl"`
 }
 
 // findFile: Current aur parent directories mein file ka path dhundhta hai
@@ -145,6 +146,39 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("error unmarshaling config: %w", err)
 	}
 
+	// Support standard shared env vars (JWT_SECRET, JWT_ISSUER, FRONTEND_URL) when APP_* overrides are unset
+	if os.Getenv("APP_JWT_SECRET") == "" {
+		if secret := strings.TrimSpace(os.Getenv("JWT_SECRET")); secret != "" {
+			cfg.JWT.Secret = secret
+		}
+	}
+	if os.Getenv("APP_JWT_ISSUER") == "" {
+		if issuer := strings.TrimSpace(os.Getenv("JWT_ISSUER")); issuer != "" {
+			cfg.JWT.Issuer = issuer
+		}
+	}
+	if os.Getenv("APP_FRONTEND_URL") == "" {
+		if frontendURL := strings.TrimSpace(os.Getenv("FRONTEND_URL")); frontendURL != "" {
+			cfg.FrontendURL = frontendURL
+		}
+	}
+
 	log.Printf("Configuration ready [Active Profile: %s]", profile)
 	return &cfg, nil
+}
+
+// ParseAllowedOrigins returns a normalized set of allowed frontend origins.
+// Falls back to local dev origins when frontendurl is empty.
+func ParseAllowedOrigins(frontendURL string) map[string]struct{} {
+	allowed := make(map[string]struct{})
+	for _, raw := range strings.Split(frontendURL, ",") {
+		if trimmed := strings.TrimRight(strings.TrimSpace(raw), "/"); trimmed != "" {
+			allowed[trimmed] = struct{}{}
+		}
+	}
+	if len(allowed) == 0 {
+		allowed["http://localhost:3000"] = struct{}{}
+		allowed["http://localhost:5173"] = struct{}{}
+	}
+	return allowed
 }

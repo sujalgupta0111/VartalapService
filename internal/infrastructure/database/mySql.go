@@ -31,7 +31,7 @@ func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
 		Loc:       time.Local,
 		Params:    map[string]string{"charset": "utf8mb4"},
 	}).FormatDSN()
-	log.Println(dsn)
+
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect database: %w", err)
@@ -41,6 +41,13 @@ func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database connection: %w", err)
 	}
+
+	// Explicit pool limits prevent exhausting MySQL connections under high WebSocket load.
+	sqlDB.SetMaxOpenConns(50)
+	sqlDB.SetMaxIdleConns(25)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := sqlDB.PingContext(ctx); err != nil {
@@ -48,7 +55,7 @@ func LoadMySqlDB(cfg *config.Config) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to connect to MySQL at %s: %w", net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port)), err)
 	}
 
-	log.Println("MySQL connected successfully")
+	log.Printf("MySQL connected successfully (%s/%s)", net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port)), cfg.Database.Name)
 	return db, nil
 }
 

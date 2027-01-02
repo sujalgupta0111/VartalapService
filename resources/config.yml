@@ -10,9 +10,10 @@ database:
 
 jwt:
   secret: "7f9a2c8e4b1d6f0a9c3e7b5d2f8a1c6e9b4d0f7a3c5e8b2d1f6a9c4e7b0d3f5a"
-  issuer: "VartalapService"
+  issuer: "userservice"
   access-expiration: 900000
   refresh-expiration: 604800000
 
 userserviceurl: "http://localhost:7070/users"
+frontendurl: "http://localhost:3000"
 

@@ -28,25 +28,28 @@ func JWTAuthMiddleware(validator *JWTValidator) gin.HandlerFunc {
 		}
 
 		if !strings.HasPrefix(authHeader, constants.BearerPrefix) {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Invalid authorization header",})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Invalid authorization header"})
 			return
 		}
-		tokenString := strings.TrimSpace(strings.TrimPrefix(authHeader, constants.BearerPrefix),)
+		tokenString := strings.TrimSpace(strings.TrimPrefix(authHeader, constants.BearerPrefix))
 
 		if tokenString == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Access token is missing",})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Access token is missing"})
 			return
 		}
 
 		claims, err := validator.ValidateAccessToken(tokenString)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Invalid or expired access token",})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Invalid or expired access token"})
 			return
 		}
 
 		c.Set("username", claims.Subject)
-		c.Set("userId", claims.UserID)
+		c.Set("userId", strings.TrimSpace(claims.UserID))
 		c.Set("roles", claims.Roles)
+		if claims.ExpiresAt != nil {
+			c.Set("tokenExpiresAt", claims.ExpiresAt.Time)
+		}
 		c.Next()
 	}
 }

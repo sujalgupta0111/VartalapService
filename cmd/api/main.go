@@ -19,9 +19,8 @@ func main() {
 		log.Fatalf("Database startup failed: %v", err)
 	}
 
-	err = DI.StartServerAndInitializeDI(cfg, db)
-	if err != nil {
-		return
+	if err := DI.StartServerAndInitializeDI(cfg, db); err != nil {
+		log.Fatalf("Server stopped with error: %v", err)
 	}
 
 }
